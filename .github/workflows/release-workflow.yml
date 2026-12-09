@@ -437,7 +437,7 @@ jobs:
           PLATFORMS='[
             {"runner": "ubuntu-latest", "platform": "linux-64"},
             {"runner": "ubuntu-24.04-arm", "platform": "linux-aarch64"},
-            {"runner": "macos-14", "platform": "osx-arm64"}
+            {"runner": "macos-15", "platform": "osx-arm64"}
           ]'
 
           # Per-package platform overrides (default: all platforms)
