@@ -2,19 +2,19 @@ schema_version: 1
 
 package:
   name: pkl
-  version: "0.33.1"
+  version: "0.33.2"
 
 source:
-  - url: https://github.com/apple/pkl/releases/download/0.33.1/pkl-linux-amd64  # [linux and x86_64]
-    sha256: acbca9bb4f31139d09e295d03c9fb25f77edf5a74af4e772b56b32dc6dc17c44  # [linux and x86_64]
-  - url: https://github.com/apple/pkl/releases/download/0.33.1/pkl-linux-aarch64  # [linux and aarch64]
-    sha256: 4a752096dab13d7432e1f0a4f1219833df95e1e36ce0b8d424b0edb2cd5436f9  # [linux and aarch64]
-  - url: https://github.com/apple/pkl/releases/download/0.33.1/pkl-macos-amd64  # [osx and x86_64]
+  - url: https://github.com/apple/pkl/releases/download/0.33.2/pkl-linux-amd64  # [linux and x86_64]
+    sha256: bbed52ae778a1b403a919e68587862149bdd4b6b6bbb869df4c92aa30bfb2dce  # [linux and x86_64]
+  - url: https://github.com/apple/pkl/releases/download/0.33.2/pkl-linux-aarch64  # [linux and aarch64]
+    sha256: c40945073fe071d085bd17559a1d7d5ec105ef2dffff4ed0f93d2e3aa365a932  # [linux and aarch64]
+  - url: https://github.com/apple/pkl/releases/download/0.33.2/pkl-macos-amd64  # [osx and x86_64]
     sha256: 3c4c914a75210d3f3292740b4a8d447f9f832e81b60720bec57221e884717eee  # [osx and x86_64]
-  - url: https://github.com/apple/pkl/releases/download/0.33.1/pkl-macos-aarch64  # [osx and arm64]
-    sha256: 6f93ddf6524a5771bd4b6ebde11010c6dfee8e3a8906ffebaa8f52f8a0ba16b7  # [osx and arm64]
-  - url: https://github.com/apple/pkl/releases/download/0.33.1/pkl-windows-amd64.exe  # [win]
-    sha256: b1da686befc4ce4d92fe81bd2892e7457a505328313380010c4791c7f68d7432  # [win]
+  - url: https://github.com/apple/pkl/releases/download/0.33.2/pkl-macos-aarch64  # [osx and arm64]
+    sha256: 7f9856933d5008707f784f799c9cb06cd2b7c9f154b53354b1b8a43a28dcf636  # [osx and arm64]
+  - url: https://github.com/apple/pkl/releases/download/0.33.2/pkl-windows-amd64.exe  # [win]
+    sha256: 42c85c346980a2646cedf14aea76c58a612432efdf371851eb9379ab06683779  # [win]
 
 build:
   number: 0
