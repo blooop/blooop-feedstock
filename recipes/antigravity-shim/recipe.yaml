@@ -1,0 +1,56 @@
+schema_version: 1
+
+package:
+  name: antigravity-shim
+  # Versioned independently of the Antigravity CLI: this package ships a bootstrap
+  # shim, not the binary. The shim runs Google's official installer on first run and
+  # the CLI updates itself after that, so there is no upstream version to track.
+  version: "0.1.0"
+
+source:
+  - path: agy-shim.sh
+
+build:
+  number: 0
+  script:
+    - mkdir -p $PREFIX/bin
+    - cp $SRC_DIR/agy-shim.sh $PREFIX/bin/agy
+    - chmod +x $PREFIX/bin/agy
+
+requirements:
+  run:
+    # Needed to fetch the official installer on first run.
+    - curl
+
+tests:
+  - script:
+      - if: unix
+        then:
+          - which agy
+          - test -x $PREFIX/bin/agy
+          - bash -n $PREFIX/bin/agy  # syntax check (running it would trigger the network install)
+
+about:
+  homepage: https://antigravity.google
+  license: LicenseRef-Proprietary
+  summary: Bootstrap installer for Google's Antigravity CLI (exposes the `agy` command)
+  description: |
+    The Antigravity CLI (`agy`) is Google's agentic coding tool for the terminal.
+
+    This package provides a thin bootstrap shim, installed as `agy`. On first run
+    it downloads and runs Google's official installer (the same as
+    `curl -fsSL https://antigravity.google/cli/install.sh | bash`), which verifies
+    the binary's SHA-512 and installs it to ~/.local/bin/agy. The shim then hands
+    off to that binary. The CLI updates itself in the background, so this package
+    never needs re-publishing when Antigravity releases a new version.
+
+    This shim does NOT redistribute the Antigravity CLI; it downloads the official
+    binary from Google on first use. The shim itself is MIT licensed.
+
+    Env vars: AGY_INSTALL_DIR (install directory, default ~/.local/bin),
+    AGY_INSTALLER_URL (override installer), DEBUG_SHIM=1 (diagnostics).
+  documentation: https://antigravity.google/docs/cli/install
+
+extra:
+  recipe-maintainers:
+    - blooop
