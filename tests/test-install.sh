@@ -306,6 +306,30 @@ else
     log_info "Skipping codex-shim test (package not in channel)"
 fi
 
+# Test: Try to install antigravity-shim if available
+# antigravity-shim is a bootstrap shim exposing `agy`; running it triggers a network
+# install of the real Antigravity CLI, so we only verify the shim installs and is valid here.
+log_info "Checking if antigravity-shim package is available..."
+if curl -sLf "${CHANNEL}/${SUBDIR}/repodata.json" 2>/dev/null | grep -q '"antigravity-shim-'; then
+    log_info "Installing antigravity-shim package..."
+    ((TESTS_RUN++))
+    if pixi global install --channel "$CHANNEL" --channel conda-forge antigravity-shim 2>&1; then
+        log_pass "antigravity-shim package installation"
+        run_test "agy command exists" "which agy"
+        run_test "agy command is executable" "test -x \$(which agy)"
+        AGY_ENV_SCRIPT="$HOME/.pixi/envs/antigravity-shim/bin/agy"
+        if [ -f "$AGY_ENV_SCRIPT" ]; then
+            run_test "agy shim has valid syntax" "bash -n '$AGY_ENV_SCRIPT'"
+        else
+            log_info "Skipping shim syntax check (env script not found)"
+        fi
+    else
+        log_fail "antigravity-shim package installation"
+    fi
+else
+    log_info "Skipping antigravity-shim test (package not in channel)"
+fi
+
 # Test: Try to install opencode-shim if available
 # opencode-shim is a bootstrap shim exposing `opencode`; running it triggers a network
 # install of the real opencode, so we only verify the shim installs and is valid here.

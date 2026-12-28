@@ -4,6 +4,7 @@ Personal conda channel feedstock for the `blooop` channel. This repository conta
 
 ## 📦 Available Packages
 
+- **antigravity-shim** - Bootstrap installer for Google's [Antigravity CLI](https://antigravity.google/docs/cli/install) (exposes the `agy` command); runs the official installer on first run, and the CLI updates itself after that
 - **claude-shim** - Shim that downloads and runs the official [Claude Code CLI](https://github.com/anthropics/claude-code) from Anthropic
 - **claude-statusline** - Claude Code status line renderer — model, context usage, rate-limit pacing and session cost, as one dependency-free binary (from [blooop/claude-statusline](https://github.com/blooop/claude-statusline))
 - **codex-shim** - Bootstrap installer for OpenAI's [Codex CLI](https://github.com/openai/codex) (exposes the `codex` command); installs the latest official Codex on first run so `codex update` and other native features work
@@ -25,6 +26,7 @@ Personal conda channel feedstock for the `blooop` channel. This repository conta
 
 ```bash
 # Install packages globally with pixi
+pixi global install --channel https://prefix.dev/blooop --channel conda-forge antigravity-shim
 pixi global install --channel https://prefix.dev/blooop claude-shim
 pixi global install --channel https://prefix.dev/blooop --channel conda-forge claude-statusline
 pixi global install --channel https://prefix.dev/blooop --channel conda-forge codex-shim
