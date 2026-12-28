@@ -434,10 +434,13 @@ jobs:
           # Define platform configurations with native runners
           # Each platform runs on a runner with matching architecture
           # Note: Intel Mac (osx-64) not supported - macos-13 runners are retired
+          # Paused: osx-arm64. GitHub gives this repo no macOS runner, and each job
+          # that gets none fails the release. To resume, add this entry back; the
+          # retry step below then builds every version that macOS missed:
+          #   {"runner": "macos-15", "platform": "osx-arm64"}
           PLATFORMS='[
             {"runner": "ubuntu-latest", "platform": "linux-64"},
-            {"runner": "ubuntu-24.04-arm", "platform": "linux-aarch64"},
-            {"runner": "macos-15", "platform": "osx-arm64"}
+            {"runner": "ubuntu-24.04-arm", "platform": "linux-aarch64"}
           ]'
 
           # Per-package platform overrides (default: all platforms)
