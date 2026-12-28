@@ -20,7 +20,7 @@ source:
     target_directory: kitty-arm64  # [linux and aarch64]
 
 build:
-  number: 0
+  number: 1
   dynamic_linking:
     # patchelf would rewrite the bundle's $ORIGIN/../lib RPATH and corrupt the
     # Go-built kitten binary.
@@ -88,11 +88,19 @@ build:
           # inherited by every program the user runs inside kitty.
           ln -s ../../libfontconfig.so.1 "$PREFIX/lib/kitty-bin/lib/libfontconfig.so.1"
 
+          # conda's fontconfig must see conda's expat. The process loads only one
+          # libexpat.so.1, and the bundle's copy is found first. That copy is
+          # older, so fontconfig 2.19 fails to load against it with "undefined
+          # symbol: XML_GetCurrentLineNumber64". Replace it; -f because the
+          # bundle ships a real file here.
+          ln -sf ../../libexpat.so.1 "$PREFIX/lib/kitty-bin/lib/libexpat.so.1"
+
 requirements:
   run:
     # Bundled libpython3.14/harfbuzz/cairo need glibc 2.35 (Ubuntu 22.04+).
     - __glibc >=2.35
     - fontconfig
+    - libexpat
 
 tests:
   - script:
@@ -110,6 +118,7 @@ tests:
           - kitty +runpy 'import kitty.fast_data_types; print("ok")'
           # -e follows the symlink, so this fails if conda's fontconfig moved.
           - test -e $PREFIX/lib/kitty-bin/lib/libfontconfig.so.1
+          - test -e $PREFIX/lib/kitty-bin/lib/libexpat.so.1
           # Calls into fontconfig itself rather than just checking it is present.
           # Not `kitty +list-fonts`, which needs a /dev/tty and cannot run here.
           # Deliberately does not assert a non-empty result: a minimal build or
@@ -137,7 +146,7 @@ about:
     This package repackages the official prebuilt Linux bundle published by
     upstream rather than building from source, so it tracks current kitty
     releases. The bundle vendors its own Python, harfbuzz, freetype, cairo and
-    OpenSSL; fontconfig comes from conda-forge. The host supplies only glibc
+    OpenSSL; fontconfig and expat come from conda-forge. The host supplies only glibc
     (2.35+) plus X11/Wayland and OpenGL, which are needed when a window is
     actually opened — the same contract as upstream's own binary install.
 
