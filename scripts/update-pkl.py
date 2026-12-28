@@ -21,7 +21,6 @@ RECIPE_PATH = Path("recipes/pkl/recipe.yaml")
 PLATFORM_BINARIES = {
     "linux-64": "pkl-linux-amd64",
     "linux-aarch64": "pkl-linux-aarch64",
-    "osx-64": "pkl-macos-amd64",
     "osx-arm64": "pkl-macos-aarch64",
     "win-64": "pkl-windows-amd64.exe",
 }
@@ -83,6 +82,12 @@ def get_checksums(version: str, assets: dict | None = None) -> dict[str, str]:
             print(f"  Binary not found for {platform}: {binary_name}")
             checksums[platform] = ""
 
+    # One missing source stops the build on every platform, so do not write it.
+    missing = [platform for platform, checksum in checksums.items() if not checksum]
+    if missing:
+        print(f"No binary for: {', '.join(missing)}")
+        sys.exit(1)
+
     return checksums
 
 
@@ -113,7 +118,6 @@ def update_recipe(version: str, checksums: dict[str, str]) -> None:
     selector_map = {
         "linux and x86_64": "linux-64",
         "linux and aarch64": "linux-aarch64",
-        "osx and x86_64": "osx-64",
         "osx and arm64": "osx-arm64",
         "win": "win-64",
     }
