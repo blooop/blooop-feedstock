@@ -6,21 +6,21 @@ schema_version: 1
 # which is why this exists — it repackages upstream's own prebuilt Linux bundle.
 package:
   name: kitty-bin
-  version: "0.48.1"
+  version: "0.51.1"
 
 # rattler-build downloads every source regardless of selectors, so both archives
 # are extracted on every build. They share a bin/lib/share layout, so each needs
 # its own target_directory or the arches would overwrite each other.
 source:
-  - url: https://github.com/kovidgoyal/kitty/releases/download/v0.48.1/kitty-0.48.1-x86_64.txz  # [linux and x86_64]
-    sha256: ab7d4978b146a3f4799d74fdd6fddf322e5cf93601494e3fcbed925141611963  # [linux and x86_64]
+  - url: https://github.com/kovidgoyal/kitty/releases/download/v0.51.1/kitty-0.51.1-x86_64.txz  # [linux and x86_64]
+    sha256: d309be978f017dbdcccae175d281092fefe7c8bc64478fa620581604ab0b53c0  # [linux and x86_64]
     target_directory: kitty-x86_64  # [linux and x86_64]
-  - url: https://github.com/kovidgoyal/kitty/releases/download/v0.48.1/kitty-0.48.1-arm64.txz  # [linux and aarch64]
-    sha256: 6b0d8fe0af20ba03348e97e303f3c6084b5338bb4abd52737d8e2ffd2dba3d33  # [linux and aarch64]
+  - url: https://github.com/kovidgoyal/kitty/releases/download/v0.51.1/kitty-0.51.1-arm64.txz  # [linux and aarch64]
+    sha256: 9c3e8e38a5068c511e3a94e065cbd2c5af4922d76d2d205d5084018e8572648d  # [linux and aarch64]
     target_directory: kitty-arm64  # [linux and aarch64]
 
 build:
-  number: 1
+  number: 0
   dynamic_linking:
     # patchelf would rewrite the bundle's $ORIGIN/../lib RPATH and corrupt the
     # Go-built kitten binary.
@@ -132,7 +132,7 @@ about:
   # third-party libraries (MIT, BSD, Apache-2.0, LGPL-2.1, PSF-2.0, FTL, Zlib,
   # libpng-2.0, ISC, bzip2-1.0.6, 0BSD, X11); all are GPL-3.0 compatible, so the
   # combined work is conveyed under GPL-3.0-only. Full inventory in upstream's
-  # SBOM: kitty-0.48.1.tar.xz.spdx.json on the release page.
+  # SBOM: kitty-0.51.1.tar.xz.spdx.json on the release page.
   license: GPL-3.0-only
   license_family: GPL
   license_file: LICENSE
