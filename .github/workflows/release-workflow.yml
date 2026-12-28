@@ -451,7 +451,33 @@ jobs:
             "palanteer": ["linux-64", "linux-aarch64"]
           }'
 
-          # Build the full matrix: each package × supported platforms
+          # Retry platforms that missed the current version. The recipe bump is
+          # committed before the builds, so after one failed platform build the
+          # checks above say "up to date" and never try that platform again.
+          # Only packages with an upstream version check are listed: the others
+          # build on request, so a gap there can be deliberate.
+          TRACKED="devpod devpod-prerelease isd iterfzf kitty-bin pi pkl speedtest-go tuicr uhk-agent"
+          REQUESTED="${{ github.event.inputs.package }}"
+          if [ -z "${{ github.event.inputs.version }}" ]; then
+            RETRY=""
+            for package in $TRACKED; do
+              if [ -z "$REQUESTED" ] || [ "$REQUESTED" == "$package" ]; then
+                RETRY="$RETRY $package"
+              fi
+            done
+            if [ -n "$RETRY" ]; then
+              MISSING=$(python3 scripts/find-missing-builds.py \
+                "$(echo "$PLATFORMS" | jq -c '[.[].platform]')" "$PACKAGE_PLATFORMS" $RETRY)
+              echo "Missing from the channel: $MISSING"
+              # A package with a new version builds on every platform already
+              UPDATES=$(echo "$UPDATES" | jq -c --argjson missing "$MISSING" '
+                [.[].package] as $updating |
+                . + [$missing[] | select(.package | IN($updating[]) | not)]')
+            fi
+          fi
+
+          # Build the full matrix: each package × supported platforms, or only
+          # the missing platforms of a retry
           if [ "$UPDATES" != "[]" ]; then
             MATRIX_INCLUDE=$(echo "$UPDATES" | jq -c \
               --argjson platforms "$PLATFORMS" \
@@ -461,6 +487,7 @@ jobs:
                   ($pkg_plats[$pkg.package] == null) or
                   ([$pkg_plats[$pkg.package][] | select(. == $plat.platform)] | length > 0)
                 ) |
+                select($pkg.platforms == null or ($pkg.platforms | index($plat.platform)) != null) |
                 {
                   package: $pkg.package,
                   current: $pkg.current,
@@ -503,7 +530,8 @@ jobs:
         run: |
           PACKAGES='${{ needs.check-updates.outputs.packages }}'
 
-          echo "$PACKAGES" | jq -c '.[]' | while read -r pkg; do
+          # An entry with platforms is a retry of the current recipe: nothing to update
+          echo "$PACKAGES" | jq -c '.[] | select(.platforms == null)' | while read -r pkg; do
             PACKAGE=$(echo "$pkg" | jq -r '.package')
             CURRENT=$(echo "$pkg" | jq -r '.current')
             LATEST=$(echo "$pkg" | jq -r '.latest')
