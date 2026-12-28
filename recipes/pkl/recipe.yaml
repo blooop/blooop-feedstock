@@ -5,12 +5,12 @@ package:
   version: "0.33.2"
 
 source:
+  # No Intel macOS source: upstream stopped that build in 0.33.0. Every source here
+  # must exist, because rattler-build downloads all of them on every platform.
   - url: https://github.com/apple/pkl/releases/download/0.33.2/pkl-linux-amd64  # [linux and x86_64]
     sha256: bbed52ae778a1b403a919e68587862149bdd4b6b6bbb869df4c92aa30bfb2dce  # [linux and x86_64]
   - url: https://github.com/apple/pkl/releases/download/0.33.2/pkl-linux-aarch64  # [linux and aarch64]
     sha256: c40945073fe071d085bd17559a1d7d5ec105ef2dffff4ed0f93d2e3aa365a932  # [linux and aarch64]
-  - url: https://github.com/apple/pkl/releases/download/0.33.2/pkl-macos-amd64  # [osx and x86_64]
-    sha256: 3c4c914a75210d3f3292740b4a8d447f9f832e81b60720bec57221e884717eee  # [osx and x86_64]
   - url: https://github.com/apple/pkl/releases/download/0.33.2/pkl-macos-aarch64  # [osx and arm64]
     sha256: 7f9856933d5008707f784f799c9cb06cd2b7c9f154b53354b1b8a43a28dcf636  # [osx and arm64]
   - url: https://github.com/apple/pkl/releases/download/0.33.2/pkl-windows-amd64.exe  # [win]
@@ -26,7 +26,6 @@ build:
           case "${target_platform:-}" in
             linux-64)      SRC_FILE="pkl-linux-amd64" ;;
             linux-aarch64) SRC_FILE="pkl-linux-aarch64" ;;
-            osx-64)        SRC_FILE="pkl-macos-amd64" ;;
             osx-arm64)     SRC_FILE="pkl-macos-aarch64" ;;
             *) echo "Unsupported target_platform: ${target_platform:-unknown}" && exit 1 ;;
           esac
