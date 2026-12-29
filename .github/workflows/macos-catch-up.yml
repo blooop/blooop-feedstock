@@ -2,13 +2,13 @@ name: macOS Catch-up
 
 # GitHub is short of arm64 macOS runners, so many macOS jobs are cancelled before
 # they start (https://github.com/actions/runner-images/issues/15291). The release
-# workflow therefore builds only for Linux. This workflow tries a few times a day to
+# workflow therefore builds only for Linux. This workflow tries once a day to
 # build the versions that osx-arm64 lacks. A job that gets no runner fails, and the
 # next run tries that package again.
 
 on:
   schedule:
-    - cron: '37 4,10,16,22 * * *'
+    - cron: '37 14 * * *'  # Daily, some hours after the release workflow
   workflow_dispatch:
 
 permissions:
