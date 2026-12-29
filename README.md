@@ -126,6 +126,8 @@ blooop-feedstock/
 
 Automated workflows handle daily package updates, building for all platforms, and publishing to prefix.dev using OIDC trusted publishing.
 
+macOS (`osx-arm64`) packages come from a separate workflow, `macos-catch-up.yml`. It runs four times a day and builds the versions that macOS lacks, so macOS can be behind Linux when GitHub has no macOS runner free.
+
 **Supported Platforms:** `linux-64`, `linux-aarch64`, `osx-64`, `osx-arm64`, `win-64`
 
 **Manual Triggers:** Run workflow from GitHub Actions UI or use `pixi run check-updates` / `pixi run update-claude` locally.

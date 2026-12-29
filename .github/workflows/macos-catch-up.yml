@@ -1,0 +1,67 @@
+name: macOS Catch-up
+
+# GitHub is short of arm64 macOS runners, so many macOS jobs are cancelled before
+# they start (https://github.com/actions/runner-images/issues/15291). The release
+# workflow therefore builds only for Linux. This workflow tries a few times a day to
+# build the versions that osx-arm64 lacks. A job that gets no runner fails, and the
+# next run tries that package again.
+
+on:
+  schedule:
+    - cron: '37 4,10,16,22 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-catch-up
+
+jobs:
+  find-missing:
+    runs-on: ubuntu-latest
+    outputs:
+      missing: ${{ steps.find.outputs.missing }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Find versions that osx-arm64 lacks
+        id: find
+        run: |
+          # The packages in TRACKED (release-workflow.yml) that support macOS
+          MISSING=$(python3 scripts/find-missing-builds.py '["osx-arm64"]' '{}' \
+            devpod devpod-prerelease iterfzf pi pkl speedtest-go tuicr)
+          echo "Missing from osx-arm64: $MISSING"
+          echo "missing=$MISSING" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: find-missing
+    if: needs.find-missing.outputs.missing != '[]'
+    runs-on: macos-15
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.find-missing.outputs.missing) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: prefix-dev/setup-pixi@v0.10.0
+        with:
+          pixi-version: latest
+
+      - name: Build ${{ matrix.package }} ${{ matrix.latest }}
+        run: |
+          pixi run rattler-build build \
+            --recipe "recipes/${{ matrix.package }}/recipe.yaml" \
+            --target-platform osx-arm64 \
+            --output-dir output \
+            --channel conda-forge
+
+      # Publish here, not in a later job: that job would wait for every queued build
+      - name: Upload to prefix.dev
+        env:
+          PREFIX_API_KEY: ${{ secrets.PIXI_TOKEN }}
+        run: |
+          pixi run rattler-build upload prefix --skip-existing --channel blooop \
+            output/osx-arm64/*.conda
