@@ -19,6 +19,10 @@ source:
 
 build:
   number: 0
+  # The bundled fzf is a prebuilt binary that needs no rpath. install_name_tool
+  # cannot process its code signature, so relinking it fails the macOS build.
+  dynamic_linking:
+    binary_relocation: false
   script:
     - if: unix
       then:
