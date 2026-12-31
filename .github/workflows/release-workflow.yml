@@ -169,7 +169,7 @@ jobs:
             echo "Current version: $CURRENT"
 
             # Get latest version from PyPI
-            LATEST=$(curl -s https://pypi.org/pypi/iterfzf/json | jq -r '.info.version // empty')
+            LATEST=$(curl -s https://pypi.org/pypi/iterfzf/json | jq -r '.info.version // empty') || echo "::warning::Cannot read the latest iterfzf version from PyPI"
             echo "Latest version: $LATEST"
 
             if [ -n "$LATEST" ] && ([ "$CURRENT" != "$LATEST" ] || [ "${{ github.event.inputs.force_build }}" == "true" ]); then
@@ -189,7 +189,7 @@ jobs:
             echo "Current version: $CURRENT"
 
             # Get latest version from PyPI (project is named isd-tui)
-            LATEST=$(curl -s https://pypi.org/pypi/isd-tui/json | jq -r '.info.version // empty')
+            LATEST=$(curl -s https://pypi.org/pypi/isd-tui/json | jq -r '.info.version // empty') || echo "::warning::Cannot read the latest isd version from PyPI"
             echo "Latest version: $LATEST"
 
             if [ -n "$LATEST" ] && ([ "$CURRENT" != "$LATEST" ] || [ "${{ github.event.inputs.force_build }}" == "true" ]); then
@@ -518,6 +518,10 @@ jobs:
     needs: check-updates
     if: needs.check-updates.outputs.has-updates == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.update.outputs.matrix }}
+      has-builds: ${{ steps.update.outputs.has-builds }}
+      failed: ${{ steps.update.outputs.failed }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -528,34 +532,11 @@ jobs:
           pixi-version: latest
 
       - name: Update recipes
-        run: |
-          PACKAGES='${{ needs.check-updates.outputs.packages }}'
-
-          # An entry with platforms is a retry of the current recipe: nothing to update
-          echo "$PACKAGES" | jq -c '.[] | select(.platforms == null)' | while read -r pkg; do
-            PACKAGE=$(echo "$pkg" | jq -r '.package')
-            CURRENT=$(echo "$pkg" | jq -r '.current')
-            LATEST=$(echo "$pkg" | jq -r '.latest')
-
-            echo "Updating $PACKAGE from $CURRENT to $LATEST..."
-
-            if [ "$PACKAGE" == "claude-shim" ] || [ "$PACKAGE" == "codex-shim" ]; then
-              # Independently-versioned shims: bump the recipe only if the version actually changed
-              if [ "$CURRENT" != "$LATEST" ]; then
-                sed -i 's/version: "'$CURRENT'"/version: "'$LATEST'"/' recipes/$PACKAGE/recipe.yaml
-                echo "Updated $PACKAGE version to $LATEST"
-              else
-                echo "$PACKAGE version unchanged ($CURRENT)"
-              fi
-            else
-              # Use update script for other packages
-              if [ -f "scripts/update-$PACKAGE.py" ]; then
-                pixi run python scripts/update-$PACKAGE.py $LATEST
-              else
-                echo "No update script found for $PACKAGE, skipping recipe update"
-              fi
-            fi
-          done
+        id: update
+        env:
+          PACKAGES: ${{ needs.check-updates.outputs.packages }}
+          MATRIX: ${{ needs.check-updates.outputs.matrix }}
+        run: scripts/update-recipes.sh "$PACKAGES" "$MATRIX"
 
       - name: Commit recipe updates
         run: |
@@ -574,11 +555,11 @@ jobs:
   # Phase 3: Build packages on native runners (parallel matrix)
   # =============================================================================
   build:
-    needs: [check-updates, prepare-recipes]
-    if: needs.check-updates.outputs.has-updates == 'true'
+    needs: prepare-recipes
+    if: needs.prepare-recipes.outputs.has-builds == 'true'
     runs-on: ${{ matrix.runner }}
     strategy:
-      matrix: ${{ fromJson(needs.check-updates.outputs.matrix) }}
+      matrix: ${{ fromJson(needs.prepare-recipes.outputs.matrix) }}
       fail-fast: false
     steps:
       - name: Checkout repository
@@ -640,8 +621,8 @@ jobs:
   # Phase 4: Upload all packages to prefix.dev
   # =============================================================================
   upload:
-    needs: [check-updates, build]
-    if: always() && needs.check-updates.outputs.has-updates == 'true'
+    needs: [prepare-recipes, build]
+    if: always() && needs.prepare-recipes.outputs.has-builds == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -778,50 +759,33 @@ jobs:
             exit 1
           fi
 
-      - name: Commit recipe updates
-        run: |
-          git pull origin main
-
-          if git diff --quiet; then
-            echo "No changes to commit"
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-
-            git add recipes/*/recipe.yaml
-            git commit -m "Update package recipes [skip ci]" || echo "Nothing to commit"
-            git push || echo "Nothing to push"
-          fi
-
   # =============================================================================
   # Phase 5: Verify packages are available in channel
   # =============================================================================
   verify:
-    needs: [check-updates, upload]
-    if: always() && needs.upload.result == 'success'
+    needs: [prepare-recipes, upload]
+    if: always() && needs.prepare-recipes.result == 'success'
     runs-on: ubuntu-latest
     steps:
-      - name: Wait for channel sync
-        run: sleep 30
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download all artifacts
+        if: needs.upload.result != 'skipped'
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          pattern: conda-*
 
       - name: Verify packages in channel
+        if: needs.upload.result != 'skipped'
+        run: scripts/verify-upload.sh artifacts
+
+      # Last, so that one failed update hides nothing about the other packages
+      - name: Report failed recipe updates
+        if: always() && needs.prepare-recipes.outputs.failed != ''
+        env:
+          FAILED: ${{ needs.prepare-recipes.outputs.failed }}
         run: |
-          echo "Verifying packages are available in blooop channel..."
-
-          PACKAGES='${{ needs.check-updates.outputs.packages }}'
-
-          echo "$PACKAGES" | jq -c '.[]' | while read -r pkg; do
-            PACKAGE=$(echo "$pkg" | jq -r '.package')
-            LATEST=$(echo "$pkg" | jq -r '.latest')
-
-            echo ""
-            echo "Checking $PACKAGE $LATEST..."
-
-            for platform in noarch linux-64 linux-aarch64 osx-64 osx-arm64; do
-              if curl -sL "https://prefix.dev/blooop/$platform/repodata.json" | grep -q "\"$PACKAGE-$LATEST"; then
-                echo "  $platform: available"
-              else
-                echo "  $platform: NOT FOUND"
-              fi
-            done
-          done
+          echo "::error::Not released, because the recipe update failed: $FAILED"
+          exit 1
