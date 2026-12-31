@@ -32,14 +32,14 @@ update_recipe() {
 }
 
 # An entry with platforms is a retry of the current recipe: nothing to update
-while read -r package current latest; do
+while IFS='|' read -r package current latest; do
   echo "Updating $package from $current to $latest..."
   if ! update_recipe "$package" "$current" "$latest"; then
     echo "::error::Cannot update $package from $current to $latest. This release skips it."
     git checkout -- "recipes/$package"
     FAILED+=("$package")
   fi
-done < <(jq -r '.[] | select(.platforms == null) | "\(.package) \(.current) \(.latest)"' <<< "$PACKAGES")
+done < <(jq -r '.[] | select(.platforms == null) | "\(.package)|\(.current)|\(.latest)"' <<< "$PACKAGES")
 
 MATRIX=$(jq -c --arg failed "${FAILED[*]}" '
   ($failed | split(" ")) as $skip |

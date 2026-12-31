@@ -759,21 +759,6 @@ jobs:
             exit 1
           fi
 
-      - name: Commit recipe updates
-        run: |
-          git pull origin main
-
-          if git diff --quiet; then
-            echo "No changes to commit"
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-
-            git add recipes/*/recipe.yaml
-            git commit -m "Update package recipes [skip ci]" || echo "Nothing to commit"
-            git push || echo "Nothing to push"
-          fi
-
   # =============================================================================
   # Phase 5: Verify packages are available in channel
   # =============================================================================
@@ -786,14 +771,14 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Download all artifacts
-        if: needs.upload.result == 'success'
+        if: needs.upload.result != 'skipped'
         uses: actions/download-artifact@v8
         with:
           path: artifacts
           pattern: conda-*
 
       - name: Verify packages in channel
-        if: needs.upload.result == 'success'
+        if: needs.upload.result != 'skipped'
         run: scripts/verify-upload.sh artifacts
 
       # Last, so that one failed update hides nothing about the other packages
